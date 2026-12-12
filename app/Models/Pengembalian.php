@@ -13,7 +13,6 @@ class Pengembalian extends Model
         'peminjaman_id',
         'admin_id',
         'tanggal_dikembalikan',
-        'status',
     ];
 
     protected function casts(): array
@@ -25,7 +24,7 @@ class Pengembalian extends Model
 
     public function peminjaman(): BelongsTo
     {
-        return $this->belongsTo(Peminjaman::class, 'peminjaman_id');
+        return $this->belongsTo(Peminjaman::class);
     }
 
     public function admin(): BelongsTo
@@ -33,16 +32,12 @@ class Pengembalian extends Model
         return $this->belongsTo(User::class, 'admin_id');
     }
 
-    /**
-     * Menghitung jumlah hari keterlambatan.
-     * Rumus: tanggal buku dikembalikan - batas kembali.
-     */
     public function hariTerlambat(): int
     {
         $batas = $this->peminjaman->batas_pengembalian;
         $tanggalKembali = $this->tanggal_dikembalikan;
 
-        if (! $batas || ! $tanggalKembali || $tanggalKembali->lte($batas)) {
+        if ($tanggalKembali->lte($batas)) {
             return 0;
         }
 

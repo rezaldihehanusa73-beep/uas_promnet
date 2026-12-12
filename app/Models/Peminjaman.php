@@ -27,14 +27,15 @@ class Peminjaman extends Model
         ];
     }
 
+    // Anggota yang meminjam
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class);
     }
 
     public function buku(): BelongsTo
     {
-        return $this->belongsTo(Buku::class, 'buku_id');
+        return $this->belongsTo(Buku::class);
     }
 
     public function admin(): BelongsTo
@@ -44,14 +45,24 @@ class Peminjaman extends Model
 
     public function pengembalian(): HasOne
     {
-        return $this->hasOne(Pengembalian::class, 'peminjaman_id');
+        return $this->hasOne(Pengembalian::class);
     }
 
-    /**
-     * Apakah user sudah mengajukan pengembalian yang belum diverifikasi admin?
-     */
-    public function menungguVerifikasiPengembalian(): bool
+    public function hariTerlambat(): int
     {
-        return $this->status === 'dipinjam' && $this->pengembalian?->status === 'menunggu';
+        if ($this->pengembalian) {
+            return $this->pengembalian->hariTerlambat();
+        }
+
+        if ($this->batas_pengembalian->gte(today())) {
+            return 0;
+        }
+
+        return (int) $this->batas_pengembalian->diffInDays(today());
+    }
+
+    public function sisaHari(): int
+    {
+        return (int) today()->diffInDays($this->batas_pengembalian, false);
     }
 }

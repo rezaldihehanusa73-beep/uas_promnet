@@ -100,9 +100,11 @@
                                             <a class="dropdown-item" href="{{ route('user.beranda') }}"
                                                 target="_blank">Lihat Website</a>
                                             <div class="dropdown-divider"></div>
-                                            <form method="POST" action="{{ route('logout') }}">
+                                            <form action="{{ route('logout') }}" method="POST">
                                                 @csrf
-                                                <button type="submit" class="dropdown-item">Logout</button>
+                                                <a href="{{ route('logout') }}" class="dropdown-item text-danger"
+                                                    onclick="event.preventDefault(); this.closest('form').submit();">Logout</a>
+                                            </form>
                                             </form>
                                         </li>
                                     </div>
@@ -116,7 +118,6 @@
 
             <div class="container">
                 <div class="page-inner">
-                    {{-- Bagian opsional di atas judul halaman (dipakai Dashboard untuk sapaan) --}}
                     @yield('sapaan')
 
                     <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4">

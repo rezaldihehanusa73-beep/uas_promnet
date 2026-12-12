@@ -5,11 +5,13 @@
 @section('content')
     @include('user._page-title', [
         'judul' => 'Pinjam Buku',
-        'deskripsi' => 'Periksa detail buku sebelum mengajukan peminjaman.',
+        'deskripsi' => 'Periksa detail buku sebelum meminjam.',
     ])
 
     <section class="section pt-4">
         <div class="container">
+            @include('user._alert')
+
             <div class="row justify-content-center">
                 <div class="col-lg-8">
                     <div class="card shadow-sm border-0">
@@ -26,8 +28,13 @@
 
                                     <table class="table table-sm table-borderless mb-3">
                                         <tr>
-                                            <th style="width: 160px;">Masa pinjam</th>
-                                            <td>{{ config('perpustakaan.lama_pinjam') }} hari sejak disetujui admin</td>
+                                            <th style="width: 160px;">Tanggal pinjam</th>
+                                            <td>{{ today()->format('d-m-Y') }} (hari ini)</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Batas kembali</th>
+                                            <td>{{ today()->addDays(config('perpustakaan.lama_pinjam'))->format('d-m-Y') }}
+                                                ({{ config('perpustakaan.lama_pinjam') }} hari)</td>
                                         </tr>
                                         <tr>
                                             <th>Jumlah buku</th>
@@ -49,7 +56,7 @@
                                                 <label for="setuju" class="form-check-label">
                                                     Saya akan mengembalikan buku paling lambat
                                                     <strong>{{ config('perpustakaan.lama_pinjam') }} hari</strong>
-                                                    setelah peminjaman disetujui admin.
+                                                    sejak tanggal peminjaman.
                                                 </label>
                                                 @error('setuju')
                                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -58,7 +65,7 @@
 
                                             <div class="d-flex gap-2">
                                                 <button type="submit" class="btn btn-primary">
-                                                    <i class="bi bi-send"></i> Ajukan Peminjaman
+                                                    <i class="bi bi-bookmark-check"></i> Pinjam Buku
                                                 </button>
                                                 <a href="{{ route('user.katalog-buku') }}" class="btn btn-outline-secondary">Batal</a>
                                             </div>

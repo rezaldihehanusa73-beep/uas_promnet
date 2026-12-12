@@ -40,17 +40,10 @@ Route::get('/dashboard', function () {
 Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Master Data
-    Route::resource('buku', BukuController::class)->except('show');
-
-    // Transaksi
-    Route::resource('peminjaman', PeminjamanController::class)->except('show');
-    Route::post('/peminjaman/{peminjaman}/setujui', [PeminjamanController::class, 'setujui'])->name('peminjaman.setujui');
-    Route::post('/peminjaman/{peminjaman}/tolak', [PeminjamanController::class, 'tolakPengajuan'])->name('peminjaman.tolak');
-
-    Route::resource('pengembalian', PengembalianController::class)->except('show');
-    Route::post('/pengembalian/{pengembalian}/terima', [PengembalianController::class, 'terima'])->name('pengembalian.terima');
-    Route::post('/pengembalian/{pengembalian}/tolak', [PengembalianController::class, 'tolakPengajuan'])->name('pengembalian.tolak');
+    // Kelola Data
+    Route::resource('buku', BukuController::class);
+    Route::resource('peminjaman', PeminjamanController::class);
+    Route::resource('pengembalian', PengembalianController::class);
 });
 
 // Profile

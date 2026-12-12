@@ -11,7 +11,6 @@
     <section class="doctors section pt-4">
         <div class="container">
 
-            {{-- Pencarian dan filter (method GET: kata kunci tampil di URL) --}}
             <form action="{{ route('user.katalog-buku') }}" method="GET" class="row g-2 mb-4">
                 <div class="col-md-6">
                     <input type="text" name="q" value="{{ request('q') }}" class="form-control"

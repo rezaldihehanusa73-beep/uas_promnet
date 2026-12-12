@@ -35,20 +35,13 @@
                     <span class="sidebar-mini-icon">
                         <i class="fa fa-ellipsis-h"></i>
                     </span>
-                    <h4 class="text-section">Master Data</h4>
+                    <h4 class="text-section">Kelola Data</h4>
                 </li>
                 <li class="nav-item {{ request()->routeIs('admin.buku.*') ? 'active' : '' }}">
                     <a href="{{ route('admin.buku.index') }}">
                         <i class="fas fa-book"></i>
                         <p>Data Buku</p>
                     </a>
-                </li>
-
-                <li class="nav-section">
-                    <span class="sidebar-mini-icon">
-                        <i class="fa fa-ellipsis-h"></i>
-                    </span>
-                    <h4 class="text-section">Transaksi</h4>
                 </li>
                 <li class="nav-item {{ request()->routeIs('admin.peminjaman.*') ? 'active' : '' }}">
                     <a href="{{ route('admin.peminjaman.index') }}">

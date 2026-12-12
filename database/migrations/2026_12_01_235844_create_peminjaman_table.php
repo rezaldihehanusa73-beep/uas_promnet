@@ -24,11 +24,9 @@ return new class extends Migration
                 ->constrained('users')
                 ->restrictOnDelete();
 
-            // Diisi saat admin menyetujui (masih kosong selama status "menunggu")
-            $table->date('tanggal_peminjaman')->nullable();
-            $table->date('batas_pengembalian')->nullable();
-            // menunggu -> dipinjam (disetujui) atau ditolak; dipinjam -> dikembalikan
-            $table->enum('status', ['menunggu', 'dipinjam', 'ditolak', 'dikembalikan'])->default('menunggu');
+            $table->date('tanggal_peminjaman');
+            $table->date('batas_pengembalian');
+            $table->enum('status', ['dipinjam', 'dikembalikan'])->default('dipinjam');
             $table->timestamps();
         });
     }

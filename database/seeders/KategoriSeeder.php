@@ -9,9 +9,9 @@ class KategoriSeeder extends Seeder
 {
     public function run(): void
     {
-        $daftar = ['Fiksi', 'Nonfiksi', 'Sejarah', 'Sains', 'Teknologi'];
+        $daftarKategori = ['Fiksi', 'Nonfiksi', 'Sejarah', 'Sains', 'Teknologi'];
 
-        foreach ($daftar as $nama) {
+        foreach ($daftarKategori as $nama) {
             Kategori::create(['nama_kategori' => $nama]);
         }
     }

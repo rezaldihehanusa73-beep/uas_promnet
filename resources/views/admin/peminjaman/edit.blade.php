@@ -1,7 +1,7 @@
 @extends('layout.admin')
 
 @section('title', 'Ubah Peminjaman')
-@section('subtitle', 'Perbarui data peminjaman yang masih berjalan')
+@section('subtitle', 'Perbarui data peminjaman yang dipilih')
 
 @section('content')
     <div class="card card-round">

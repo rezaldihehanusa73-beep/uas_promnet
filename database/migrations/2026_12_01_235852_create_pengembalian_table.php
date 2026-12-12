@@ -14,16 +14,14 @@ return new class extends Migration
             $table->foreignId('peminjaman_id')
                 ->unique()
                 ->constrained('peminjaman')
-                ->restrictOnDelete();
+                ->cascadeOnDelete();
 
             $table->foreignId('admin_id')
                 ->nullable()
                 ->constrained('users')
                 ->restrictOnDelete();
 
-            $table->date('tanggal_dikembalikan'); // tanggal user mengajukan pengembalian
-            // menunggu = belum diverifikasi admin; diterima = buku sudah diterima petugas
-            $table->enum('status', ['menunggu', 'diterima'])->default('menunggu');
+            $table->date('tanggal_dikembalikan');
             $table->timestamps();
         });
     }

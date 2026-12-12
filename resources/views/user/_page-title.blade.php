@@ -1,4 +1,3 @@
-{{-- Judul halaman untuk halaman user selain beranda. Variabel: $judul, $deskripsi --}}
 <div class="page-title">
     <div class="heading">
         <div class="container">

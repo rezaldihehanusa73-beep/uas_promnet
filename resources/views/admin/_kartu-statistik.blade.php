@@ -1,4 +1,3 @@
-{{-- Kartu statistik KaiAdmin. Variabel: $ikon, $warna, $label, $nilai, $keterangan (opsional) --}}
 <div class="col-sm-6 col-md-3">
     <div class="card card-stats card-round">
         <div class="card-body">
@@ -12,7 +11,6 @@
                     <div class="numbers">
                         <p class="card-category">{{ $label }}</p>
                         <h4 class="card-title">{{ $nilai }}</h4>
-                        {{-- Baris keterangan selalu ada (walau kosong) agar tinggi semua kartu sama --}}
                         <small class="op-7 d-block" style="min-height: 1.3em;">{{ $keterangan ?? '' }}</small>
                     </div>
                 </div>

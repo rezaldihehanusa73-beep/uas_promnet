@@ -11,11 +11,10 @@ class Kategori extends Model
 
     protected $fillable = [
         'nama_kategori',
-        'deskripsi',
     ];
 
     public function buku(): HasMany
     {
-        return $this->hasMany(Buku::class, 'kategori_id');
+        return $this->hasMany(Buku::class);
     }
 }

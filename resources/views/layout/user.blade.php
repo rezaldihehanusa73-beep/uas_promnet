@@ -71,10 +71,11 @@
                                 <ul>
                                     <li><a href="{{ route('profile.edit') }}">Profil Saya</a></li>
                                     <li>
-                                        <a href="#!"
-                                            onclick="event.preventDefault(); document.getElementById('form-logout').submit();">
-                                            Logout
-                                        </a>
+                                        <form action="{{ route('logout') }}" method="POST">
+                                            @csrf
+                                            <a href="{{ route('logout') }}"
+                                                onclick="event.preventDefault(); this.closest('form').submit();">Logout</a>
+                                        </form>
                                     </li>
                                 </ul>
                             </li>
@@ -85,18 +86,8 @@
                     </ul>
                     <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
                 </nav>
-
-                @auth
-                    {{-- Form tersembunyi untuk logout (logout wajib POST + CSRF) --}}
-                    <form id="form-logout" action="{{ route('logout') }}" method="POST" class="d-none">
-                        @csrf
-                    </form>
-                @endauth
-
             </div>
-
         </div>
-
     </header>
 
     <main class="main">

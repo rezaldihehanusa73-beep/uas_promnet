@@ -17,7 +17,7 @@ class UserSeeder extends Seeder
         ]);
 
         User::create([
-            'name' => 'Anggota Contoh',
+            'name' => 'Bambang Pamungkas',
             'email' => 'user@perpusgaskeun.test',
             'password' => 'password',
             'role' => 'user',

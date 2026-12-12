@@ -9,28 +9,23 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class PeminjamanController extends Controller
 {
     public function index(Request $request)
     {
-        $peminjaman = Peminjaman::with(['user', 'buku', 'pengembalian'])
-            // Pencarian: nama peminjam atau judul buku.
-            // Keduanya ada di tabel lain (users dan buku), jadi memakai whereHas.
+        $peminjaman = Peminjaman::with(['user', 'buku'])
             ->when($request->q, function ($query, $cari) {
-                $query->where(function ($q) use ($cari) {
-                    $q->whereHas('user', fn($user) => $user->where('name', 'like', "%{$cari}%"))
+                $query->where(function ($subQuery) use ($cari) {
+                    $subQuery->whereHas('user', fn($user) => $user->where('name', 'like', "%{$cari}%"))
                         ->orWhereHas('buku', fn($buku) => $buku->where('judul_buku', 'like', "%{$cari}%"));
                 });
             })
-            // Filter status: menunggu / dipinjam / ditolak / dikembalikan
             ->when($request->status, fn($query, $status) => $query->where('status', $status))
             ->latest()
             ->paginate(10)
-            ->withQueryString();   // agar ?q= dan ?status= tetap terbawa saat pindah halaman
+            ->withQueryString();
 
         return view('admin.peminjaman.index', compact('peminjaman'));
     }
@@ -48,40 +43,37 @@ class PeminjamanController extends Controller
     {
         $data = $this->validasi($request);
 
-        // Simpan peminjaman dan kurangi stok sebagai satu kesatuan:
-        // jika salah satu gagal, keduanya dibatalkan.
-        DB::transaction(function () use ($data) {
-            // lockForUpdate mengunci baris buku selama transaksi,
-            // agar dua peminjaman bersamaan tidak mengambil stok terakhir yang sama.
-            $buku = Buku::lockForUpdate()->findOrFail($data['buku_id']);
-            $this->pastikanStokAda($buku);
+        $buku = Buku::findOrFail($data['buku_id']);
 
-            $tanggalPinjam = Carbon::parse($data['tanggal_pinjam']);
+        if ($buku->stok_tersedia < 1) {
+            return $this->tolakStokHabis($buku);
+        }
 
-            Peminjaman::create([
-                'user_id'             => $data['user_id'],
-                'buku_id'             => $buku->id,
-                'admin_id'            => Auth::id(), // admin yang mencatat
-                'tanggal_peminjaman'  => $tanggalPinjam,
-                'batas_pengembalian'  => $tanggalPinjam->copy()->addDays(config('perpustakaan.lama_pinjam')),
-                'status'              => 'dipinjam',
-            ]);
+        $tanggalPinjam = Carbon::parse($data['tanggal_pinjam']);
 
-            $buku->decrement('stok_tersedia');
-        });
+        Peminjaman::create([
+            'user_id'            => $data['user_id'],
+            'buku_id'            => $buku->id,
+            'admin_id'           => Auth::id(),
+            'tanggal_peminjaman' => $tanggalPinjam,
+            'batas_pengembalian' => $tanggalPinjam->copy()->addDays(config('perpustakaan.lama_pinjam')),
+            'status'             => 'dipinjam',
+        ]);
+
+        $buku->kurangiStok();
 
         return redirect()->route('admin.peminjaman.index')
             ->with('success', 'Peminjaman berhasil dicatat.');
     }
 
+    public function show(Peminjaman $peminjaman)
+    {
+        return view('admin.peminjaman.show', compact('peminjaman'));
+    }
+
     public function edit(Peminjaman $peminjaman)
     {
-        if (! $this->bisaDiubah($peminjaman)) {
-            return $this->tolak('Hanya peminjaman berstatus Dipinjam (belum diajukan pengembalian) yang dapat diubah.');
-        }
-
         $anggota = $this->daftarAnggota();
-        // Buku yang sedang dipinjam tetap ditampilkan walaupun stoknya 0
         $buku = $this->daftarBuku($peminjaman->buku_id);
 
         return view('admin.peminjaman.edit', compact('peminjaman', 'anggota', 'buku'));
@@ -89,33 +81,37 @@ class PeminjamanController extends Controller
 
     public function update(Request $request, Peminjaman $peminjaman)
     {
-        if (! $this->bisaDiubah($peminjaman)) {
-            return $this->tolak('Hanya peminjaman berstatus Dipinjam (belum diajukan pengembalian) yang dapat diubah.');
-        }
-
         $data = $this->validasi($request);
+        $masihDipinjam = $peminjaman->status === 'dipinjam';
 
-        DB::transaction(function () use ($data, $peminjaman) {
-            // Jika buku diganti: stok buku lama dikembalikan, stok buku baru dikurangi
-            if ($data['buku_id'] != $peminjaman->buku_id) {
-                $bukuLama = Buku::lockForUpdate()->findOrFail($peminjaman->buku_id);
-                $bukuBaru = Buku::lockForUpdate()->findOrFail($data['buku_id']);
+        if ($masihDipinjam && $data['buku_id'] != $peminjaman->buku_id) {
+            $bukuBaru = Buku::findOrFail($data['buku_id']);
 
-                $this->pastikanStokAda($bukuBaru);
-
-                $bukuLama->increment('stok_tersedia');
-                $bukuBaru->decrement('stok_tersedia');
+            if ($bukuBaru->stok_tersedia < 1) {
+                return $this->tolakStokHabis($bukuBaru);
             }
 
-            $tanggalPinjam = Carbon::parse($data['tanggal_pinjam']);
+            $peminjaman->buku->tambahStok();
+            $bukuBaru->kurangiStok();
+        }
 
-            $peminjaman->update([
-                'user_id'             => $data['user_id'],
-                'buku_id'             => $data['buku_id'],
-                'tanggal_peminjaman'  => $tanggalPinjam,
-                'batas_pengembalian'  => $tanggalPinjam->copy()->addDays(config('perpustakaan.lama_pinjam')),
-            ]);
-        });
+        if (! $masihDipinjam) {
+            $tanggalKembali = $peminjaman->pengembalian->tanggal_dikembalikan->toDateString();
+
+            if ($data['tanggal_pinjam'] > $tanggalKembali) {
+                return back()->withInput()
+                    ->withErrors(['tanggal_pinjam' => 'Tanggal pinjam tidak boleh setelah tanggal kembali.']);
+            }
+        }
+
+        $tanggalPinjam = Carbon::parse($data['tanggal_pinjam']);
+
+        $peminjaman->update([
+            'user_id'            => $data['user_id'],
+            'buku_id'            => $data['buku_id'],
+            'tanggal_peminjaman' => $tanggalPinjam,
+            'batas_pengembalian' => $tanggalPinjam->copy()->addDays(config('perpustakaan.lama_pinjam')),
+        ]);
 
         return redirect()->route('admin.peminjaman.index')
             ->with('success', 'Data peminjaman berhasil diperbarui.');
@@ -123,89 +119,16 @@ class PeminjamanController extends Controller
 
     public function destroy(Peminjaman $peminjaman)
     {
-        // Peminjaman yang sudah dikembalikan atau sedang diajukan pengembaliannya
-        // sudah terhubung ke data pengembalian, jadi tidak boleh dihapus.
-        if ($peminjaman->status === 'dikembalikan' || $peminjaman->pengembalian()->exists()) {
-            return $this->tolak('Peminjaman yang sudah/sedang dikembalikan tidak dapat dihapus.');
+        // Buku yang belum kembali dikembalikan ke stok
+        if ($peminjaman->status === 'dipinjam') {
+            $peminjaman->buku->tambahStok();
         }
 
-        DB::transaction(function () use ($peminjaman) {
-            // Hanya peminjaman yang sudah disetujui (dipinjam) yang pernah mengurangi stok.
-            // Pengajuan "menunggu" dan "ditolak" belum mengurangi stok, jadi cukup dihapus.
-            if ($peminjaman->status === 'dipinjam') {
-                Buku::lockForUpdate()->findOrFail($peminjaman->buku_id)->increment('stok_tersedia');
-            }
-
-            $peminjaman->delete();
-        });
+        // Data pengembalian ikut terhapus (cascadeOnDelete)
+        $peminjaman->delete();
 
         return redirect()->route('admin.peminjaman.index')
             ->with('success', 'Data peminjaman berhasil dihapus.');
-    }
-
-    /**
-     * Admin menyetujui pengajuan peminjaman dari user.
-     * Stok baru berkurang di sini, dan masa pinjam dihitung sejak tanggal disetujui.
-     */
-    public function setujui(Peminjaman $peminjaman)
-    {
-        $hasil = DB::transaction(function () use ($peminjaman) {
-            // Kunci baris peminjaman dan buku agar tidak disetujui dua kali
-            // dan stok terakhir tidak diberikan ke dua orang sekaligus.
-            $peminjaman = Peminjaman::lockForUpdate()->findOrFail($peminjaman->id);
-
-            if ($peminjaman->status !== 'menunggu') {
-                return 'Pengajuan ini sudah diproses sebelumnya.';
-            }
-
-            $buku = Buku::lockForUpdate()->findOrFail($peminjaman->buku_id);
-
-            if ($buku->stok_tersedia < 1) {
-                return 'Stok buku "' . $buku->judul_buku . '" sedang habis. Tolak pengajuan atau tunggu buku dikembalikan.';
-            }
-
-            $peminjaman->update([
-                'status'             => 'dipinjam',
-                'admin_id'           => Auth::id(), // admin yang menyetujui
-                'tanggal_peminjaman' => today(),
-                'batas_pengembalian' => today()->addDays(config('perpustakaan.lama_pinjam')),
-            ]);
-
-            $buku->decrement('stok_tersedia');
-
-            return true;
-        });
-
-        if ($hasil !== true) {
-            return $this->tolak($hasil);
-        }
-
-        return redirect()->route('admin.peminjaman.index')
-            ->with('success', 'Pengajuan peminjaman disetujui. Stok buku berkurang 1.');
-    }
-
-    /**
-     * Admin menolak pengajuan peminjaman. Data tetap disimpan sebagai riwayat.
-     */
-    public function tolakPengajuan(Peminjaman $peminjaman)
-    {
-        if ($peminjaman->status !== 'menunggu') {
-            return $this->tolak('Pengajuan ini sudah diproses sebelumnya.');
-        }
-
-        $peminjaman->update([
-            'status'   => 'ditolak',
-            'admin_id' => Auth::id(),
-        ]);
-
-        return redirect()->route('admin.peminjaman.index')
-            ->with('success', 'Pengajuan peminjaman ditolak.');
-    }
-
-    // Edit hanya untuk peminjaman yang sedang berjalan dan belum diajukan pengembaliannya
-    private function bisaDiubah(Peminjaman $peminjaman): bool
-    {
-        return $peminjaman->status === 'dipinjam' && ! $peminjaman->pengembalian()->exists();
     }
 
     /**
@@ -229,32 +152,22 @@ class PeminjamanController extends Controller
         ]);
     }
 
-    private function pastikanStokAda(Buku $buku): void
+    private function tolakStokHabis(Buku $buku)
     {
-        if ($buku->stok_tersedia < 1) {
-            throw ValidationException::withMessages([
-                'buku_id' => 'Stok buku "' . $buku->judul_buku . '" sedang habis.',
-            ]);
-        }
+        return back()->withInput()
+            ->withErrors(['buku_id' => 'Stok buku "' . $buku->judul_buku . '" sedang habis.']);
     }
 
     private function daftarAnggota()
     {
-        // Hanya anggota (role user) yang bisa meminjam
         return User::where('role', 'user')->orderBy('name')->get();
     }
 
-    private function daftarBuku(?int $bukuSaatIni = null)
+    private function daftarBuku(?int $bukuIdSaatIni = null)
     {
-        // Buku yang stoknya masih ada, ditambah buku yang sedang dipinjam (saat edit)
         return Buku::where('stok_tersedia', '>', 0)
-            ->when($bukuSaatIni, fn($query) => $query->orWhere('id', $bukuSaatIni))
+            ->when($bukuIdSaatIni, fn($query) => $query->orWhere('id', $bukuIdSaatIni))
             ->orderBy('judul_buku')
             ->get();
-    }
-
-    private function tolak(string $pesan)
-    {
-        return redirect()->route('admin.peminjaman.index')->with('error', $pesan);
     }
 }

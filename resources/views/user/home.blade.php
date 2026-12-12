@@ -8,7 +8,6 @@
             <div class="row align-items-center">
                 <div class="col-lg-6">
                     <div class="hero-content">
-                        {{-- Sapaan hanya tampil untuk pengunjung yang sudah login --}}
                         @auth
                             <div class="mb-4" data-aos="fade-right" data-aos-delay="200">
                                 <h4 class="fw-bold mb-1">Selamat Datang, {{ Auth::user()->name }}!</h4>
@@ -28,7 +27,6 @@
                             mendorong semangat belajar melalui kemudahan meminjam dan membaca buku.
                         </p>
 
-                        {{-- Tombol Login & Register hanya untuk tamu (belum login) --}}
                         @guest
                             <div class="hero-actions" data-aos="fade-right" data-aos-delay="600">
                                 <a href="{{ route('login') }}" class="btn btn-primary">Login</a>
@@ -55,83 +53,6 @@
         </div>
 
     </section><!-- /Hero Section -->
-
-
-    <!-- Featured Departments Section -->
-    <section id="featured-departments" class="featured-departments section">
-        <!-- Section Title -->
-        <div class="container section-title" data-aos="fade-up">
-            <h2 class="fw-bold">Pinjam Buku Dengan Praktis</h2>
-            <p>Pinjam buku dari perpustakaan dengan mudah dan cepat</p>
-        </div>
-
-        <div class="container" data-aos="fade-up" data-aos-delay="100">
-            <div class="row g-5">
-
-
-                <div class="col-lg-6" data-aos="zoom-in" data-aos-delay="100">
-                    <div class="specialty-card">
-                        <div class="specialty-content">
-                            <h1>Peminjaman Buku</h1>
-                            <p>Pinjam buku dari perpustakaan dengan mudah dan cepat</p>
-                            <a href="{{ route('user.katalog-buku') }}" class="specialty-link">
-                                Pinjam Bukumu Di Sini <i class="bi bi-arrow-right"></i>
-                            </a>
-                        </div>
-                        <div class="specialty-visual">
-                            <img src="{{ asset('assetsUser/img/peminjaman.png') }}" alt="Logo Perpus Gaskeun"
-                                class="img-fluid">
-                            <div class="visual-overlay">
-                                <i class="bi bi-book-half"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div><!-- End Specialty Card -->
-
-                <div class="col-lg-6" data-aos="zoom-in" data-aos-delay="200">
-                    <div class="specialty-card">
-                        <div class="specialty-content">
-                            <h1>Pengembalian Buku</h1>
-                            <p>Kembalikan buku yang telah dipinjam dengan mudah dan cepat</p>
-                            <a href="{{ route('user.peminjaman.index') }}" class="specialty-link">
-                                Kembalikan Bukumu Di Sini <i class="bi bi-arrow-right"></i>
-                            </a>
-                        </div>
-                        <div class="specialty-visual">
-                            <img src="{{ asset('assetsUser/img/pengembalian.png') }}" alt="Logo Perpus Gaskeun"
-                                class="img-fluid">
-                            <div class="visual-overlay">
-                                <i class="bi bi-arrow-clockwise"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div><!-- End Specialty Card -->
-
-                <div class="col-lg-6" data-aos="fade-up" data-aos-delay="100">
-                    <div class="department-highlight">
-                        <div class="highlight-icon">
-                            <i class="bi bi-search"></i>
-                        </div>
-                        <h4>Katalog dan Pencarian</h4>
-                        <p>Cari buku berdasarkan judul, penulis, atau kategori, lengkap dengan stok yang tersedia.</p>
-                        <a href="{{ route('user.katalog-buku') }}" class="highlight-cta">Lihat Katalog</a>
-                    </div>
-                </div>
-
-                <div class="col-lg-6" data-aos="fade-up" data-aos-delay="200">
-                    <div class="department-highlight">
-                        <div class="highlight-icon">
-                            <i class="bi bi-calendar-check"></i>
-                        </div>
-                        <h4>Masa Pinjam {{ config('perpustakaan.lama_pinjam') }} Hari</h4>
-                        <p>Masa pinjam dihitung sejak peminjaman disetujui admin. Riwayat dan batas pengembalian dapat dipantau
-                            kapan saja.</p>
-                        <a href="{{ route('user.peminjaman.index') }}" class="highlight-cta">Peminjaman Saya</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <section id="doctors" class="doctors section">
         <div class="container section-title" data-aos="fade-up">

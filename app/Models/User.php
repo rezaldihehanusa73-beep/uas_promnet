@@ -36,16 +36,6 @@ class User extends Authenticatable
         return $this->hasMany(Peminjaman::class, 'user_id');
     }
 
-    public function peminjamanDikelola(): HasMany
-    {
-        return $this->hasMany(Peminjaman::class, 'admin_id');
-    }
-
-    public function pengembalianDikelola(): HasMany
-    {
-        return $this->hasMany(Pengembalian::class, 'admin_id');
-    }
-
     /**
      * Mengecek apakah pengguna ini seorang admin.
      */

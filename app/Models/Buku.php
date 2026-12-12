@@ -24,29 +24,38 @@ class Buku extends Model
 
     public function kategori(): BelongsTo
     {
-        return $this->belongsTo(Kategori::class, 'kategori_id');
+        return $this->belongsTo(Kategori::class);
     }
 
+    // Satu buku dapat dipinjam berkali-kali
     public function peminjaman(): HasMany
     {
-        return $this->hasMany(Peminjaman::class, 'buku_id');
+        return $this->hasMany(Peminjaman::class);
     }
 
-    // Alamat gambar cover: dipanggil sebagai $buku->cover_url
     public function getCoverUrlAttribute(): string
     {
         if (! $this->cover) {
-            return asset('assetsUser/img/perpus_logo_aja.png');   // gambar bawaan
+            return asset('assetsUser/img/perpus_logo_aja.png');
         }
 
         return str_starts_with($this->cover, 'buku/')
-            ? asset('assetsUser/img/' . $this->cover)             // gambar template (dari seeder)
-            : asset('storage/' . $this->cover);                   // hasil upload admin
+            ? asset('assetsUser/img/' . $this->cover)
+            : asset('storage/' . $this->cover);
     }
 
-    // Jumlah eksemplar yang sedang dipinjam (belum dikembalikan)
     public function jumlahDipinjam(): int
     {
         return $this->peminjaman()->where('status', 'dipinjam')->count();
+    }
+
+    public function tambahStok(): void
+    {
+        $this->update(['stok_tersedia' => $this->stok_tersedia + 1]);
+    }
+
+    public function kurangiStok(): void
+    {
+        $this->update(['stok_tersedia' => $this->stok_tersedia - 1]);
     }
 }

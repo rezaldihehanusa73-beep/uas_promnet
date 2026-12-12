@@ -43,7 +43,6 @@ class BukuSeeder extends Seeder
             'stok_tersedia' => 4,
         ]);
 
-        // Stok sengaja 0 untuk menguji aturan "stok habis tidak bisa dipinjam"
         Buku::create([
             'kategori_id'   => $nonfiksi->id,
             'judul_buku'    => 'Madilog',
@@ -52,6 +51,17 @@ class BukuSeeder extends Seeder
             'cover'         => 'buku/Madilog_1943.jpg',
             'stok_total'    => 0,
             'stok_tersedia' => 0,
+        ]);
+
+        Buku::create([
+            'kategori_id'   => $nonfiksi->id,
+            'judul_buku'    => 'Berani Tidak Disukai',
+            'penulis'       => 'Ichiro Kishimi dan Fumitake Koga',
+            'penerbit'      => 'Gramedia Pustaka Utama',
+            'tahun_terbit'  => 2019,
+            'cover'         => 'buku/Berani tidak disukai_2019.jpg',
+            'stok_total'    => 3,
+            'stok_tersedia' => 3,
         ]);
     }
 }

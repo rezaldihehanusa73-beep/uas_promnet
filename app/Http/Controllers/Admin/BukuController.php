@@ -7,7 +7,6 @@ use App\Models\Buku;
 use App\Models\Kategori;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 
 class BukuController extends Controller
 {
@@ -16,15 +15,13 @@ class BukuController extends Controller
         $buku = Buku::with('kategori')
             ->withCount('peminjaman')
             ->when($request->q, function ($query, $cari) {
-                // Dikelompokkan dalam where(...) agar orWhere tidak "bocor"
-                // ke kondisi lain yang mungkin ditambahkan nanti
-                $query->where(function ($q) use ($cari) {
-                    $q->where('judul_buku', 'like', "%{$cari}%")
+                $query->where(function ($subQuery) use ($cari) {
+                    $subQuery->where('judul_buku', 'like', "%{$cari}%")
                         ->orWhere('penulis', 'like', "%{$cari}%");
                 });
             })
             ->orderBy('judul_buku')
-            ->paginate(10)
+            ->paginate(5)
             ->withQueryString();
 
         return view('admin.data-buku', compact('buku'));
@@ -41,14 +38,10 @@ class BukuController extends Controller
     public function store(Request $request)
     {
         $data = $this->validasi($request);
-
-        // Buku baru: semua eksemplar masih tersedia
         $data['stok_tersedia'] = $data['stok_total'];
-
         if ($request->hasFile('cover')) {
             $data['cover'] = $request->file('cover')->store('cover', 'public');
         }
-
         Buku::create($data);
 
         return redirect()->route('admin.buku.index')
@@ -65,21 +58,17 @@ class BukuController extends Controller
     public function update(Request $request, Buku $buku)
     {
         $data = $this->validasi($request);
-
-        // Stok total tidak boleh lebih kecil dari buku yang sedang dipinjam
         $dipinjam = $buku->jumlahDipinjam();
 
         if ($data['stok_total'] < $dipinjam) {
-            throw ValidationException::withMessages([
-                'stok_total' => "Stok total minimal {$dipinjam}, karena {$dipinjam} eksemplar sedang dipinjam.",
-            ]);
+            return back()->withInput()
+                ->withErrors(['stok_total' => "Stok total minimal {$dipinjam}, karena {$dipinjam} eksemplar sedang dipinjam."]);
         }
 
-        // Stok tersedia dihitung ulang dari data peminjaman, bukan diketik admin
         $data['stok_tersedia'] = $data['stok_total'] - $dipinjam;
 
         if ($request->hasFile('cover')) {
-            $this->hapusCover($buku);   // buang file lama
+            $this->hapusCover($buku);
             $data['cover'] = $request->file('cover')->store('cover', 'public');
         }
 
@@ -91,8 +80,6 @@ class BukuController extends Controller
 
     public function destroy(Buku $buku)
     {
-        // Buku yang punya riwayat peminjaman tidak boleh dihapus,
-        // karena foreign key peminjaman.buku_id memakai restrictOnDelete.
         if ($buku->peminjaman()->exists()) {
             return redirect()->route('admin.buku.index')
                 ->with('error', 'Buku "' . $buku->judul_buku . '" memiliki riwayat peminjaman, sehingga tidak dapat dihapus.');
@@ -139,7 +126,6 @@ class BukuController extends Controller
             'cover'        => 'Cover',
         ]);
 
-        // File cover diproses terpisah (lihat store dan update)
         unset($data['cover']);
 
         return $data;
@@ -147,7 +133,6 @@ class BukuController extends Controller
 
     private function hapusCover(Buku $buku): void
     {
-        // Hanya hapus file hasil upload (folder cover/), jangan hapus gambar template (buku/...)
         if ($buku->cover && str_starts_with($buku->cover, 'cover/')) {
             Storage::disk('public')->delete($buku->cover);
         }

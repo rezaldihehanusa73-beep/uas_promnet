@@ -1,4 +1,3 @@
-{{-- Halaman Profil dipakai bersama oleh admin dan user. Layout dipilih sesuai role. --}}
 @extends(Auth::user()->isAdmin() ? 'layout.admin' : 'layout.user')
 
 @section('title', 'Profil Saya')
@@ -9,7 +8,6 @@
         $admin = Auth::user()->isAdmin();
     @endphp
 
-    {{-- Layout user butuh judul halaman dan container sendiri; layout admin sudah punya --}}
     @unless ($admin)
         @include('user._page-title', [
             'judul' => 'Profil Saya',
@@ -21,7 +19,6 @@
         <div class="{{ $admin ? '' : 'container' }}">
             <div class="row g-4">
 
-                {{-- ===== Informasi Profil ===== --}}
                 <div class="col-lg-6">
                     <div class="card card-round h-100 shadow-sm border-0">
                         <div class="card-header bg-white">
@@ -70,7 +67,6 @@
                     </div>
                 </div>
 
-                {{-- ===== Ubah Password ===== --}}
                 <div class="col-lg-6">
                     <div class="card card-round h-100 shadow-sm border-0">
                         <div class="card-header bg-white">
@@ -84,7 +80,6 @@
                                 </div>
                             @endif
 
-                            {{-- Error form ini disimpan di "bag" bernama updatePassword (lihat PasswordController) --}}
                             <form method="POST" action="{{ route('password.update') }}">
                                 @csrf
                                 @method('PUT')

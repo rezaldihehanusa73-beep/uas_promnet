@@ -5,7 +5,7 @@
 @section('content')
     @include('user._page-title', [
         'judul' => 'Kembalikan Buku',
-        'deskripsi' => 'Ajukan pengembalian, lalu serahkan buku ke petugas untuk diverifikasi.',
+        'deskripsi' => 'Kembalikan buku dan serahkan ke petugas perpustakaan.',
     ])
 
     <section class="section pt-4">
@@ -33,7 +33,7 @@
                                             <td>{{ $peminjaman->batas_pengembalian->format('d-m-Y') }}</td>
                                         </tr>
                                         <tr>
-                                            <th>Tanggal pengajuan</th>
+                                            <th>Tanggal kembali</th>
                                             <td>{{ today()->format('d-m-Y') }} (hari ini)</td>
                                         </tr>
                                         <tr>
@@ -55,8 +55,7 @@
                                             <input type="checkbox" id="konfirmasi" name="konfirmasi" value="1"
                                                 class="form-check-input @error('konfirmasi') is-invalid @enderror">
                                             <label for="konfirmasi" class="form-check-label">
-                                                Saya akan/sudah menyerahkan buku ini ke petugas perpustakaan.
-                                                Pengembalian selesai setelah diverifikasi admin.
+                                                Saya sudah menyerahkan buku ini ke petugas perpustakaan.
                                             </label>
                                             @error('konfirmasi')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -65,7 +64,7 @@
 
                                         <div class="d-flex gap-2">
                                             <button type="submit" class="btn btn-primary">
-                                                <i class="bi bi-arrow-return-left"></i> Ajukan Pengembalian
+                                                <i class="bi bi-arrow-return-left"></i> Kembalikan Buku
                                             </button>
                                             <a href="{{ route('user.peminjaman.index') }}" class="btn btn-outline-secondary">Batal</a>
                                         </div>
